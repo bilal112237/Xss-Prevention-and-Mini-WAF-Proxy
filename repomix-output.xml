@@ -1,0 +1,314 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+interface/
+  __initi__.py
+  components.py
+security/
+  __init__.py
+  demonstrator.py
+  detector.py
+  encoder.py
+tests/
+  test_security.py
+app.py
+requirements.txt
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="interface/__initi__.py">
+# This file marks the "interface" folder as a Python package.
+</file>
+
+<file path="interface/components.py">
+# This module builds the Gradio screen.
+import gradio as gr
+
+# Sample inputs the user can click to fill the input box.
+EXAMPLE_INPUTS = [
+    ["Hello, this is normal text"],
+    ["5 > 3 & 2 < 4"],
+    ["<script>alert('XSS')</script>"],
+    ["<img src=x onerror=alert(1)>"],
+    ['<a href="javascript:alert(1)">Click me</a>'],
+    ["<svg onload=alert(1)>"],
+    ["<a href=java&#115;cript:alert(1)>x</a>"],
+]
+
+
+def clear_all():
+    """Return empty values for the input box and all five result boxes."""
+    return "", "", "", "", "", ""
+
+
+def build_interface(analyze_function):
+    """Create and return the Gradio page."""
+    with gr.Blocks() as demo:
+        gr.Markdown("# XSS Prevention and Output Encoding Demonstrator")
+        gr.Markdown("Enter text below. Analysis features will be added step by step.")
+
+        # Input section
+        user_input = gr.Textbox(label="Enter text or HTML", lines=4)
+
+        with gr.Row():
+            analyze_button = gr.Button("Analyze")
+            clear_button = gr.Button("Clear")
+
+        gr.Examples(
+            examples=EXAMPLE_INPUTS,
+            inputs=user_input,
+            label="Example inputs (click one to fill the input box)",
+        )
+
+        # Detection section
+        detection_status = gr.Textbox(label="Detection status", interactive=False)
+        risk_explanation = gr.Textbox(
+            label="What could happen on an unsafe website",
+            lines=3,
+            interactive=False,
+        )
+
+        # Comparison section: three boxes side by side
+        with gr.Row():
+            original_output = gr.Textbox(
+                label="1. Original input", lines=4, interactive=False
+            )
+            vulnerable_output = gr.Textbox(
+                label="2. Vulnerable output (simulation, shown as text)",
+                lines=4,
+                interactive=False,
+            )
+            protected_output = gr.Textbox(
+                label="3. Protected output (encoded)", lines=4, interactive=False
+            )
+
+        # Connect the buttons to their functions
+        analyze_button.click(
+            fn=analyze_function,
+            inputs=user_input,
+            outputs=[
+                detection_status,
+                risk_explanation,
+                original_output,
+                vulnerable_output,
+                protected_output,
+            ],
+        )
+
+        clear_button.click(
+            fn=clear_all,
+            inputs=None,
+            outputs=[
+                user_input,
+                detection_status,
+                risk_explanation,
+                original_output,
+                vulnerable_output,
+                protected_output,
+            ],
+        )
+
+    return demo
+</file>
+
+<file path="security/__init__.py">
+
+</file>
+
+<file path="security/demonstrator.py">
+# This module SIMULATES unsafe output.
+# Show the result only as plain text. Never render it as HTML.
+
+# Warning name : what it could mean on an unsafe website
+RISK_MESSAGES = {
+    "Script tag": "A browser could run the code inside the script tag.",
+    "JavaScript URL": "If used as a link, clicking it could run JavaScript.",
+    "HTML event handler": "Code could run when an event occurs, such as content loading.",
+    "Suspicious HTML element": "Unwanted or embedded content could be added to the page.",
+}
+
+
+def simulate_vulnerable_output(user_input):
+    """Return the HTML that an unsafe website would build."""
+    unsafe_html = f"<div>{user_input}</div>"
+    return unsafe_html
+
+
+def explain_risk(findings):
+    """Explain in simple English what each warning could mean."""
+    if not findings:
+        return "No known suspicious pattern was found. This does not prove the input is safe."
+
+    messages = []
+
+    for finding in findings:
+        messages.append(f"- {finding}: {RISK_MESSAGES[finding]}")
+
+    return "\n".join(messages)
+</file>
+
+<file path="security/detector.py">
+# This module looks for suspicious patterns in user input.
+import re
+
+# Warning name : pattern to search for
+SUSPICIOUS_PATTERNS = {
+    "Script tag": r"<script\b",
+    "JavaScript URL": r"javascript:",
+    "HTML event handler": r"<[^>]*[\s/]on\w+\s*=",
+    "Suspicious HTML element": r"<(iframe|object|embed|svg)\b",
+}
+
+
+def detect_xss(user_input):
+    """Return a list of warnings about suspicious patterns."""
+    findings = []
+
+    for name, pattern in SUSPICIOUS_PATTERNS.items():
+        if re.search(pattern, user_input, re.IGNORECASE):
+            findings.append(name)
+
+    return findings
+</file>
+
+<file path="security/encoder.py">
+# This module makes user input safe to display inside HTML.
+import html
+
+
+def encode_output(user_input):
+    """Convert special HTML characters into HTML entities."""
+    safe_output = html.escape(user_input, quote=True)
+    return safe_output
+</file>
+
+<file path="tests/test_security.py">
+# Automated tests for our security functions.
+import unittest
+
+from security.encoder import encode_output
+from security.detector import detect_xss
+from security.demonstrator import simulate_vulnerable_output, explain_risk
+
+
+class TestEncoder(unittest.TestCase):
+    def test_script_tag_is_encoded(self):
+        result = encode_output("<script>alert(1)</script>")
+        self.assertEqual(result, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_quotes_and_ampersand_are_encoded(self):
+        result = encode_output('"hi" & \'bye\'')
+        self.assertEqual(result, "&quot;hi&quot; &amp; &#x27;bye&#x27;")
+
+    def test_normal_text_is_unchanged(self):
+        self.assertEqual(encode_output("Hello world"), "Hello world")
+
+
+class TestDetector(unittest.TestCase):
+    def test_detects_script_tag(self):
+        self.assertIn("Script tag", detect_xss("<SCRIPT>alert(1)</SCRIPT>"))
+
+    def test_detects_javascript_url(self):
+        findings = detect_xss('<a href="javascript:alert(1)">x</a>')
+        self.assertIn("JavaScript URL", findings)
+
+    def test_detects_event_handler(self):
+        self.assertIn("HTML event handler", detect_xss("<img src=x onerror=alert(1)>"))
+
+    def test_detects_suspicious_element(self):
+        self.assertIn("Suspicious HTML element", detect_xss("<iframe src=x></iframe>"))
+
+    def test_normal_text_has_no_findings(self):
+        self.assertEqual(detect_xss("Hello world"), [])
+
+    def test_known_limitation_entity_trick_is_missed(self):
+        # This documents a LIMITATION: the detector does not decode entities.
+        self.assertEqual(detect_xss("<a href=java&#115;cript:alert(1)>x</a>"), [])
+
+
+class TestDemonstrator(unittest.TestCase):
+    def test_vulnerable_output_keeps_input_unchanged(self):
+        result = simulate_vulnerable_output("<b>Hi</b>")
+        self.assertEqual(result, "<div><b>Hi</b></div>")
+
+    def test_explain_risk_with_no_findings(self):
+        self.assertIn("does not prove", explain_risk([]))
+
+    def test_explain_risk_with_known_finding(self):
+        self.assertIn("Script tag", explain_risk(["Script tag"]))
+</file>
+
+<file path="app.py">
+# Main file: connects the interface to the security modules.
+from interface.components import build_interface
+from security.detector import detect_xss
+from security.encoder import encode_output
+from security.demonstrator import simulate_vulnerable_output, explain_risk
+
+
+def analyze_input(user_input):
+    """Run all security checks and return results for the screen."""
+    findings = detect_xss(user_input)
+
+    if findings:
+        status = "Suspicious patterns found: " + ", ".join(findings)
+    else:
+        status = "No known suspicious pattern found (this does not prove the input is safe)"
+
+    risk_text = explain_risk(findings)
+    vulnerable = simulate_vulnerable_output(user_input)
+    protected = encode_output(user_input)
+
+    return status, risk_text, user_input, vulnerable, protected
+
+
+demo = build_interface(analyze_input)
+demo.launch()
+</file>
+
+<file path="requirements.txt">
+gradio==6.32.0
+</file>
+
+</files>
