@@ -1,4 +1,4 @@
-# Minimal Swiss technical styling + 60fps 3-node TCP tunnel animations.
+# Minimal Swiss technical styling + 60fps 3-node TCP tunnel & Co-Pilot animations.
 
 CUSTOM_HEAD = """
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -81,10 +81,7 @@ body, .gradio-container {
     padding: 6px 10px !important;
     min-width: auto !important;
 }
-.preset-btn:hover {
-    border-color: var(--ink) !important;
-    color: var(--ink) !important;
-}
+.preset-btn:hover { border-color: var(--ink) !important; color: var(--ink) !important; }
 
 /* Input & Controls */
 #payload-input textarea {
@@ -118,7 +115,7 @@ body, .gradio-container {
 }
 #run-btn:hover { background: #FFFFFF !important; }
 
-#reset-btn {
+#reset-btn, #forget-btn {
     background: transparent !important;
     color: var(--ink-dim) !important;
     border: 1px solid var(--line-hi) !important;
@@ -128,9 +125,9 @@ body, .gradio-container {
     letter-spacing: 0.08em !important;
     height: 40px !important;
 }
-#reset-btn:hover { border-color: var(--ink) !important; color: var(--ink) !important; }
+#reset-btn:hover, #forget-btn:hover { border-color: var(--ink) !important; color: var(--ink) !important; }
 
-#mode-radio .wrap, #speed-radio .wrap { display: flex !important; gap: 6px !important; }
+#mode-radio .wrap, #speed-radio .wrap { display: flex !important; gap: 6px !important; flex-wrap: wrap !important; }
 #mode-radio label, #speed-radio label {
     background: var(--panel) !important;
     border: 1px solid var(--line) !important;
@@ -138,13 +135,58 @@ body, .gradio-container {
     font-family: var(--mono) !important;
     font-size: 11px !important;
     color: var(--ink-dim) !important;
-    padding: 8px 11px !important;
+    padding: 8px 10px !important;
 }
 #mode-radio label.selected, #speed-radio label.selected {
     border-color: var(--ink) !important;
     color: var(--ink) !important;
     background: var(--panel-2) !important;
 }
+
+/* Contextual Co-Pilot Decision Bar */
+.copilot-bar {
+    margin-top: 10px !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--amber) !important;
+    background: var(--amber-bg) !important;
+    gap: 8px !important;
+    align-items: center !important;
+}
+#approve-btn {
+    background: var(--green-bg) !important;
+    border: 1px solid var(--green) !important;
+    color: var(--green) !important;
+    border-radius: 2px !important;
+    font-family: var(--mono) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+}
+#approve-btn:hover { background: var(--green) !important; color: #08140E !important; }
+
+#block-btn {
+    background: var(--red-bg) !important;
+    border: 1px solid var(--red) !important;
+    color: var(--red) !important;
+    border-radius: 2px !important;
+    font-family: var(--mono) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+}
+#block-btn:hover { background: var(--red) !important; color: #FFFFFF !important; }
+
+#learn-btn {
+    background: var(--amber) !important;
+    border: 1px solid var(--amber) !important;
+    color: #0C0C0B !important;
+    border-radius: 2px !important;
+    font-family: var(--mono) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+}
+#learn-btn:hover { filter: brightness(1.08); }
 
 /* ================= MAIN 3-NODE TUNNEL STAGE ================= */
 .net-stage {
@@ -154,19 +196,18 @@ body, .gradio-container {
 }
 
 .tunnel-canvas {
-    padding: 28px 22px 24px 22px;
+    padding: 28px 22px 22px 22px;
     background: radial-gradient(circle at 50% 0%, #171714 0%, #0D0D0C 72%);
     border-bottom: 1px solid var(--line);
 }
 
 .topology-row {
     display: grid;
-    grid-template-columns: 185px 1fr 205px 1fr 185px;
+    grid-template-columns: 185px 1fr 210px 1fr 185px;
     align-items: center;
     gap: 0;
 }
 
-/* Nodes */
 .node-card {
     position: relative;
     border: 1px solid var(--line-hi);
@@ -204,7 +245,6 @@ body, .gradio-container {
     background: var(--bg);
 }
 
-/* Proxy scan beam inside center node */
 .proxy-scan-bar {
     position: absolute;
     inset: 0;
@@ -268,30 +308,14 @@ body, .gradio-container {
 }
 .pkt-top { top: 28%; }
 .pkt-bot { top: 72%; }
+.pkt.amber { background: var(--amber); color: #0C0C0B; box-shadow: 0 0 14px rgba(224, 162, 41, 0.55); }
+.pkt.red { background: var(--red); color: #FFFFFF; box-shadow: 0 0 14px rgba(229, 72, 54, 0.6); }
+.pkt.green { background: var(--green); color: #08140E; box-shadow: 0 0 14px rgba(56, 184, 124, 0.55); }
 
-.pkt.amber {
-    background: var(--amber);
-    color: #0C0C0B;
-    box-shadow: 0 0 14px rgba(224, 162, 41, 0.55);
-}
-.pkt.red {
-    background: var(--red);
-    color: #FFFFFF;
-    box-shadow: 0 0 14px rgba(229, 72, 54, 0.6);
-}
-.pkt.green {
-    background: var(--green);
-    color: #08140E;
-    box-shadow: 0 0 14px rgba(56, 184, 124, 0.55);
-}
-
-/* Red 403 Gate Barrier inside Tunnel 2 */
+/* Tunnel Barriers (Red 403 or Amber Co-Pilot Hold) */
 .tunnel-barrier {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -317,64 +341,51 @@ body, .gradio-container {
     border: 1px solid var(--red);
     padding: 3px 8px;
 }
+.tunnel-barrier.hold {
+    background: repeating-linear-gradient(
+        -45deg,
+        rgba(224, 162, 41, 0.10),
+        rgba(224, 162, 41, 0.10) 8px,
+        transparent 8px,
+        transparent 16px
+    );
+    border-left: 4px solid var(--amber);
+}
+.tunnel-barrier.hold span {
+    color: var(--amber);
+    border-color: var(--amber);
+}
 
 /* ================= SYNCHRONIZED ANIMATION TIMELINES ================= */
 /* Flow A: ENCODE AND FORWARD */
-.flow-encode .t1-req {
-    animation: travelRight calc(1.1s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(0.1s * var(--s)) both;
-}
-.flow-encode .proxy-scan-bar {
-    animation: scanAcross calc(0.95s * var(--s)) ease-in-out calc(1.1s * var(--s)) both;
-}
-.flow-encode .node-proxy {
-    animation: pulseAmberThenGreen calc(1.2s * var(--s)) ease calc(1.1s * var(--s)) forwards;
-}
-.flow-encode .t2-req {
-    animation: travelRight calc(1.1s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(2.05s * var(--s)) both;
-}
-.flow-encode .node-server {
-    animation: lockGreen calc(0.5s * var(--s)) ease calc(3.05s * var(--s)) forwards;
-}
-.flow-encode .t2-res {
-    animation: travelLeft calc(0.95s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(3.4s * var(--s)) both;
-}
-.flow-encode .t1-res {
-    animation: travelLeft calc(1.0s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(4.35s * var(--s)) both;
-}
-.flow-encode .node-client {
-    animation: lockGreen calc(0.45s * var(--s)) ease calc(5.25s * var(--s)) forwards;
-}
-.flow-encode .summary-grid {
-    animation: fadeUp calc(0.4s * var(--s)) ease calc(2.2s * var(--s)) both;
-}
+.flow-encode .t1-req { animation: travelRight calc(1.05s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(0.08s * var(--s)) both; }
+.flow-encode .proxy-scan-bar { animation: scanAcross calc(0.9s * var(--s)) ease-in-out calc(1.05s * var(--s)) both; }
+.flow-encode .node-proxy { animation: pulseAmberThenGreen calc(1.15s * var(--s)) ease calc(1.05s * var(--s)) forwards; }
+.flow-encode .t2-req { animation: travelRight calc(1.05s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(1.95s * var(--s)) both; }
+.flow-encode .node-server { animation: lockGreen calc(0.45s * var(--s)) ease calc(2.95s * var(--s)) forwards; }
+.flow-encode .t2-res { animation: travelLeft calc(0.95s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(3.25s * var(--s)) both; }
+.flow-encode .t1-res { animation: travelLeft calc(0.95s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(4.2s * var(--s)) both; }
+.flow-encode .node-client { animation: lockGreen calc(0.45s * var(--s)) ease calc(5.05s * var(--s)) forwards; }
+.flow-encode .summary-grid { animation: fadeUp calc(0.35s * var(--s)) ease calc(2.0s * var(--s)) both; }
 
 /* Flow B: BLOCKED (403) */
-.flow-block .t1-req {
-    animation: travelRight calc(1.1s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(0.1s * var(--s)) both;
-}
-.flow-block .proxy-scan-bar {
-    animation: scanAcross calc(0.85s * var(--s)) ease-in-out calc(1.1s * var(--s)) both;
-}
-.flow-block .node-proxy {
-    animation: lockRed calc(0.45s * var(--s)) ease calc(1.85s * var(--s)) forwards;
-}
-.flow-block .tunnel-barrier {
-    animation: dropBarrier calc(0.35s * var(--s)) cubic-bezier(0.2, 0.9, 0.3, 1) calc(1.9s * var(--s)) forwards;
-}
-.flow-block .t1-res {
-    animation: travelLeft calc(1.05s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(2.2s * var(--s)) both;
-}
-.flow-block .node-client {
-    animation: lockRed calc(0.45s * var(--s)) ease calc(3.15s * var(--s)) forwards;
-}
-.flow-block .node-server {
-    animation: lockGreen calc(0.45s * var(--s)) ease calc(2.0s * var(--s)) forwards;
-}
-.flow-block .summary-grid {
-    animation: fadeUp calc(0.4s * var(--s)) ease calc(2.1s * var(--s)) both;
-}
+.flow-block .t1-req { animation: travelRight calc(1.05s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(0.08s * var(--s)) both; }
+.flow-block .proxy-scan-bar { animation: scanAcross calc(0.8s * var(--s)) ease-in-out calc(1.05s * var(--s)) both; }
+.flow-block .node-proxy { animation: lockRed calc(0.45s * var(--s)) ease calc(1.75s * var(--s)) forwards; }
+.flow-block .tunnel-barrier { animation: dropBarrier calc(0.35s * var(--s)) cubic-bezier(0.2, 0.9, 0.3, 1) calc(1.8s * var(--s)) forwards; }
+.flow-block .t1-res { animation: travelLeft calc(1.0s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(2.1s * var(--s)) both; }
+.flow-block .node-client { animation: lockRed calc(0.45s * var(--s)) ease calc(3.0s * var(--s)) forwards; }
+.flow-block .node-server { animation: lockGreen calc(0.45s * var(--s)) ease calc(1.9s * var(--s)) forwards; }
+.flow-block .summary-grid { animation: fadeUp calc(0.35s * var(--s)) ease calc(1.95s * var(--s)) both; }
 
-/* Timeline Step Legend below Tunnel */
+/* Flow C: CO-PILOT PAUSED (AWAITING HUMAN) */
+.flow-pause .t1-req { animation: travelRight calc(1.05s * var(--s)) cubic-bezier(0.4, 0, 0.2, 1) calc(0.08s * var(--s)) both; }
+.flow-pause .proxy-scan-bar { animation: scanAcross calc(0.95s * var(--s)) ease-in-out calc(1.05s * var(--s)) infinite; }
+.flow-pause .node-proxy { animation: holdAmber calc(0.45s * var(--s)) ease calc(1.05s * var(--s)) forwards; }
+.flow-pause .tunnel-barrier.hold { animation: dropBarrier calc(0.35s * var(--s)) cubic-bezier(0.2, 0.9, 0.3, 1) calc(1.2s * var(--s)) forwards; }
+.flow-pause .summary-grid { animation: fadeUp calc(0.35s * var(--s)) ease calc(1.15s * var(--s)) both; }
+
+/* Legend */
 .flow-legend {
     margin-top: 18px;
     display: flex;
@@ -385,17 +396,8 @@ body, .gradio-container {
     font-size: 11px;
     color: var(--ink-dim);
 }
-.legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
-.dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    display: inline-block;
-}
+.legend-item { display: inline-flex; align-items: center; gap: 7px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .dot.amber { background: var(--amber); }
 .dot.green { background: var(--green); }
 .dot.red { background: var(--red); }
@@ -407,7 +409,7 @@ body, .gradio-container {
     border-bottom: 1px solid var(--line);
 }
 .sum-card {
-    padding: 16px 18px;
+    padding: 15px 17px;
     border-right: 1px solid var(--line);
     display: flex;
     flex-direction: column;
@@ -431,33 +433,23 @@ body, .gradio-container {
     word-break: break-all;
     line-height: 1.5;
 }
-.sum-code .ent {
-    color: var(--green);
-    background: var(--green-bg);
-    padding: 0 2px;
-}
+.sum-code .ent { color: var(--green); background: var(--green-bg); padding: 0 2px; }
+.sum-code .dec { color: var(--amber); background: var(--amber-bg); padding: 0 2px; }
+.badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .sum-badge {
-    align-self: flex-start;
     font-family: var(--mono);
-    font-size: 10.5px;
-    padding: 3px 8px;
+    font-size: 10px;
+    padding: 3px 7px;
     border: 1px solid var(--line-hi);
     color: var(--ink-dim);
 }
 .sum-badge.red { border-color: var(--red); color: var(--red); background: var(--red-bg); }
 .sum-badge.amber { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
 .sum-badge.green { border-color: var(--green); color: var(--green); background: var(--green-bg); }
-.sum-note {
-    font-size: 12.5px;
-    color: var(--ink-dim);
-    line-height: 1.45;
-}
+.sum-note { font-size: 12.5px; color: var(--ink-dim); line-height: 1.45; }
 
 /* Collapsible Raw HTTP Drawer */
-.packet-drawer {
-    background: var(--bg);
-    font-family: var(--mono);
-}
+.packet-drawer { background: var(--bg); font-family: var(--mono); }
 .packet-drawer summary {
     padding: 12px 18px;
     font-size: 11px;
@@ -470,23 +462,9 @@ body, .gradio-container {
     justify-content: space-between;
 }
 .packet-drawer summary:hover { color: var(--ink); }
-.drawer-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    padding: 0 18px 18px 18px;
-}
-.drawer-box {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    padding: 12px;
-}
-.drawer-title {
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: var(--ink-faint);
-    margin-bottom: 8px;
-}
+.drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 18px 18px 18px; }
+.drawer-box { border: 1px solid var(--line); background: var(--panel); padding: 12px; }
+.drawer-title { font-size: 10px; letter-spacing: 0.1em; color: var(--ink-faint); margin-bottom: 8px; }
 .drawer-pre {
     margin: 0;
     font-family: var(--mono);
@@ -496,14 +474,7 @@ body, .gradio-container {
     white-space: pre-wrap;
     word-break: break-all;
 }
-
-.idle-hint {
-    padding: 16px 20px;
-    text-align: center;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-dim);
-}
+.idle-hint { padding: 16px 20px; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--ink-dim); }
 
 /* Keyframes */
 @keyframes travelRight {
@@ -527,12 +498,11 @@ body, .gradio-container {
     65%  { border-color: var(--amber); background: var(--amber-bg); }
     100% { border-color: var(--green); background: var(--panel); }
 }
-@keyframes lockGreen {
-    to { border-color: var(--green); }
+@keyframes holdAmber {
+    to { border-color: var(--amber); background: var(--amber-bg); }
 }
-@keyframes lockRed {
-    to { border-color: var(--red); background: var(--red-bg); }
-}
+@keyframes lockGreen { to { border-color: var(--green); } }
+@keyframes lockRed { to { border-color: var(--red); background: var(--red-bg); } }
 @keyframes dropBarrier {
     0%   { transform: scaleY(0); opacity: 0; }
     100% { transform: scaleY(1); opacity: 1; }

@@ -1,4 +1,4 @@
-# Minimal Gradio UI controls for the 3-node TCP/HTTP Mini-WAF demonstrator.
+# Minimal Gradio UI controls with contextual Human-in-the-Loop Co-Pilot bar.
 import gradio as gr
 from interface.visualizer import render_masthead, render_idle_state
 
@@ -13,12 +13,10 @@ SPECIMENS = [
 ]
 
 
-def clear_all():
-    return "", render_idle_state()
+def build_interface(run_pipeline_fn, resolve_copilot_fn, clear_fn, forget_rules_fn):
+    with gr.Blocks(title="Mini-WAF Proxy & Co-Intelligent XSS Shield") as demo:
+        pending_payload = gr.State("")
 
-
-def build_interface(run_pipeline_fn):
-    with gr.Blocks(title="Mini-WAF Proxy & XSS Encoder") as demo:
         gr.HTML(render_masthead())
 
         with gr.Row(elem_classes="preset-row"):
@@ -37,12 +35,13 @@ def build_interface(run_pipeline_fn):
         with gr.Row():
             run_button = gr.Button("SEND", elem_id="run-btn", scale=2)
             reset_button = gr.Button("CLEAR", elem_id="reset-btn", scale=1)
+            forget_button = gr.Button("RESET MEMORY", elem_id="forget-btn", scale=1, visible=False)
             proxy_mode = gr.Radio(
-                choices=["ENCODE", "BLOCK (403)"],
-                value="ENCODE",
+                choices=["ENCODE", "BLOCK (403)", "CO-PILOT"],
+                value="CO-PILOT",
                 show_label=False,
                 elem_id="mode-radio",
-                scale=3,
+                scale=4,
             )
             speed_mode = gr.Radio(
                 choices=["SLOW", "NORMAL", "INSTANT"],
@@ -54,19 +53,49 @@ def build_interface(run_pipeline_fn):
 
         stage_view = gr.HTML(value=render_idle_state())
 
+        # Hidden until Proxy pauses a packet in CO-PILOT mode
+        with gr.Row(visible=False, elem_classes="copilot-bar") as copilot_bar:
+            approve_btn = gr.Button("APPROVE & ENCODE (200)", elem_id="approve-btn")
+            block_btn = gr.Button("CONFIRM BLOCK (403)", elem_id="block-btn")
+            learn_btn = gr.Button("BLOCK + TEACH PROXY", elem_id="learn-btn")
+
         for btn, payload in preset_buttons:
             btn.click(fn=lambda text=payload: text, inputs=None, outputs=user_input)
 
         run_button.click(
             fn=run_pipeline_fn,
             inputs=[user_input, proxy_mode, speed_mode],
-            outputs=stage_view,
+            outputs=[stage_view, copilot_bar, pending_payload, forget_button],
+        )
+
+        approve_btn.click(
+            fn=lambda p, s: resolve_copilot_fn(p, s, "APPROVE_ENCODE"),
+            inputs=[pending_payload, speed_mode],
+            outputs=[stage_view, copilot_bar, pending_payload, forget_button],
+        )
+
+        block_btn.click(
+            fn=lambda p, s: resolve_copilot_fn(p, s, "CONFIRM_BLOCK"),
+            inputs=[pending_payload, speed_mode],
+            outputs=[stage_view, copilot_bar, pending_payload, forget_button],
+        )
+
+        learn_btn.click(
+            fn=lambda p, s: resolve_copilot_fn(p, s, "BLOCK_AND_LEARN"),
+            inputs=[pending_payload, speed_mode],
+            outputs=[stage_view, copilot_bar, pending_payload, forget_button],
         )
 
         reset_button.click(
-            fn=clear_all,
+            fn=clear_fn,
             inputs=None,
-            outputs=[user_input, stage_view],
+            outputs=[user_input, stage_view, copilot_bar, pending_payload],
+        )
+
+        forget_button.click(
+            fn=forget_rules_fn,
+            inputs=None,
+            outputs=[stage_view, copilot_bar, pending_payload, forget_button],
         )
 
     return demo

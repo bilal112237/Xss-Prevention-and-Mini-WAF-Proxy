@@ -1,4 +1,4 @@
-# Minimal, high-clarity 3-node TCP tunnel visualizer (entity-safe).
+# Minimal, high-clarity 3-node TCP tunnel visualizer with Offline Co-Intelligence telemetry.
 import html
 from security.encoder import ESCAPE_MAP
 
@@ -11,14 +11,15 @@ def _esc(text):
 def render_masthead():
     return """
     <div class="lab-head">
-        <h1>Mini-WAF Proxy & XSS Output Encoder</h1>
-        <div class="lab-ports">TCP :8080 (PROXY) -> TCP :9000 (SERVER)</div>
+        <h1>Mini-WAF Proxy & Co-Intelligent XSS Shield</h1>
+        <div class="lab-ports">TCP :8080 (PROXY + OFFLINE AI) -> TCP :9000 (SERVER)</div>
     </div>
     """
 
 
-def render_idle_state():
-    return """
+def render_idle_state(learned_count=0):
+    mem_pill = f"LISTENING // {learned_count} LEARNED" if learned_count else "LISTENING"
+    return f"""
     <div class="net-stage">
         <div class="tunnel-canvas">
             <div class="topology-row">
@@ -37,7 +38,7 @@ def render_idle_state():
                     <div class="node-tag">NODE 02</div>
                     <div class="node-name">Mini-WAF Proxy</div>
                     <div class="node-port">127.0.0.1:8080</div>
-                    <div class="node-pill">LISTENING</div>
+                    <div class="node-pill">{mem_pill}</div>
                 </div>
                 <div class="tunnel-pipe">
                     <div class="tunnel-lane-divider"></div>
@@ -53,14 +54,13 @@ def render_idle_state():
             </div>
         </div>
         <div class="idle-hint">
-            Pick an example above and click <strong>SEND</strong> to watch the packet travel through the TCP tunnels.
+            Pick an example above, choose <strong>CO-PILOT</strong>, and click <strong>SEND</strong> to test Human + Offline AI defense.
         </div>
     </div>
     """
 
 
 def _highlight_encoded(user_input):
-    """Highlight converted HTML entities in green."""
     out = []
     for ch in user_input:
         if ch in ESCAPE_MAP:
@@ -70,30 +70,46 @@ def _highlight_encoded(user_input):
     return "".join(out)
 
 
-def render_animation(run_id, speed_scale, user_input, findings, encoding_data, net_trace):
-    """Render the smooth 60fps 3-node tunnel animation + compact summary."""
+def render_animation(run_id, speed_scale, user_input, findings, encoding_data, ai_report, net_trace, learned_count=0):
+    """Render the smooth 60fps 3-node tunnel animation + compact 3-card summary."""
     blocked = net_trace["blocked"]
-    flow_cls = "flow-block" if blocked else "flow-encode"
+    paused = net_trace["paused"]
+    flow_cls = "flow-pause" if paused else ("flow-block" if blocked else "flow-encode")
+
     client_addr = _esc(net_trace["client_addr"])
     latency = net_trace["latency_ms"]
     status_line = _esc(net_trace["status_line"])
     total_changed = encoding_data["total_changed"]
+    risk_score = ai_report["risk_score"]
 
-    # Packet labels & node pills
-    req_pkt_cls = "red" if findings else "amber"
-    req_pkt_txt = "XSS POST" if findings else "HTTP POST"
+    # Incoming request capsule color
+    req_pkt_cls = "red" if (findings or risk_score >= 70) else "amber"
+    req_pkt_txt = "XSS POST" if (findings or risk_score >= 70) else "HTTP POST"
 
-    if blocked:
+    if paused:
+        client_pill = "WAITING (202)"
+        proxy_pill = "AWAITING HUMAN"
+        server_pill = "STANDBY"
+        tunnel2_inner = '<div class="tunnel-barrier hold"><span>CO-PILOT HOLD</span></div>'
+        t1_res_html = ""
+        legend_html = f"""
+        <div class="flow-legend">
+            <span class="legend-item"><i class="dot amber"></i>1. Packet reached Proxy :8080</span>
+            <span class="legend-item"><i class="dot amber"></i>2. Offline AI scored {risk_score}% ({_esc(ai_report["verdict"])}) - Recommend: {_esc(ai_report["recommended_action"])}</span>
+            <span class="legend-item"><i class="dot green"></i>3. Choose your human decision below</span>
+        </div>
+        """
+    elif blocked:
         client_pill = "403 REJECTED"
-        proxy_pill = "BLOCKED (403)"
+        proxy_pill = "AUTO-BLOCKED" if ai_report["learned_hit"] else "BLOCKED (403)"
         server_pill = "UNTOUCHED"
         tunnel2_inner = '<div class="tunnel-barrier"><span>403 DROPPED</span></div>'
         t1_res_html = '<div class="pkt pkt-bot red t1-res">403 FORBIDDEN</div>'
         legend_html = """
         <div class="flow-legend">
-            <span class="legend-item"><i class="dot red"></i>1. Client sends payload to :8080</span>
-            <span class="legend-item"><i class="dot amber"></i>2. Proxy detects XSS & drops connection</span>
-            <span class="legend-item"><i class="dot green"></i>3. Server :9000 never touched</span>
+            <span class="legend-item"><i class="dot red"></i>1. Client sent payload to :8080</span>
+            <span class="legend-item"><i class="dot amber"></i>2. Proxy dropped threat at firewall gate</span>
+            <span class="legend-item"><i class="dot green"></i>3. Server :9000 remained untouched</span>
         </div>
         """
     else:
@@ -107,34 +123,44 @@ def render_animation(run_id, speed_scale, user_input, findings, encoding_data, n
         t1_res_html = '<div class="pkt pkt-bot green t1-res">200 + CSP</div>'
         legend_html = """
         <div class="flow-legend">
-            <span class="legend-item"><i class="dot amber"></i>1. Client sends HTTP to :8080</span>
-            <span class="legend-item"><i class="dot green"></i>2. Proxy encodes & forwards to :9000</span>
-            <span class="legend-item"><i class="dot green"></i>3. Server replies 200 OK + CSP header</span>
+            <span class="legend-item"><i class="dot amber"></i>1. Client sent HTTP to :8080</span>
+            <span class="legend-item"><i class="dot green"></i>2. Proxy encoded & forwarded to :9000</span>
+            <span class="legend-item"><i class="dot green"></i>3. Server replied 200 OK + CSP header</span>
         </div>
         """
 
-    # Card 1: Scan result
-    if findings:
-        scan_badge = f'<span class="sum-badge red">DETECTED: {_esc(", ".join(findings))}</span>'
-    else:
-        scan_badge = '<span class="sum-badge amber">0 REGEX MATCHES (STILL ENCODED)</span>'
+    # Card 1: Static Regex + Offline AI Risk Score
+    regex_badge = (
+        f'<span class="sum-badge red">REGEX: {_esc(", ".join(findings))}</span>'
+        if findings
+        else '<span class="sum-badge amber">REGEX: 0 MATCHES</span>'
+    )
+    ai_cls = "red" if risk_score >= 70 else ("amber" if risk_score >= 20 else "green")
+    ai_badge = f'<span class="sum-badge {ai_cls}">OFFLINE AI: {risk_score}% ({_esc(ai_report["verdict"])})</span>'
 
-    # Card 2: Proxy Action
-    if blocked:
-        action_badge = '<span class="sum-badge red">DROPPED AT PROXY (:8080)</span>'
-        action_note = "Block Mode stopped the packet at the firewall and returned HTTP 403 Forbidden."
-    elif total_changed > 0:
-        syms = ", ".join(item["raw"] for item in encoding_data["summary"])
-        action_badge = f'<span class="sum-badge green">ESCAPED {total_changed} SYMBOL(S)</span>'
-        action_note = f"Converted ({_esc(syms)}) into safe HTML text codes, forwarded to :9000, and added CSP headers."
+    # Card 2: Co-Intelligence Verdict & Action
+    if paused:
+        act_badge = f'<span class="sum-badge amber">AI RECOMMENDS: {_esc(ai_report["recommended_action"])}</span>'
+    elif blocked:
+        act_badge = f'<span class="sum-badge red">{_esc(net_trace["waf_action"])}</span>'
     else:
-        action_badge = '<span class="sum-badge green">CLEAN + FORWARDED</span>'
-        action_note = "No special HTML symbols found. Forwarded to :9000 and attached CSP security headers."
+        act_badge = f'<span class="sum-badge green">{_esc(net_trace["waf_action"])}</span>'
 
-    # Card 3: Final Result
-    if blocked:
+    decoded_html = ""
+    if ai_report.get("decoded_preview"):
+        decoded_html = (
+            f'<div class="sum-code">Decoded: <span class="dec">{_esc(ai_report["decoded_preview"])}</span></div>'
+        )
+    mem_note = f" (Proxy memory: {learned_count} learned rule(s).)" if learned_count else ""
+    action_note = _esc(ai_report["reason"]) + mem_note
+
+    # Card 3: Final Outcome
+    if paused:
+        final_code = "Paused at Proxy :8080 (HTTP 202)."
+        final_note = "Human Co-Pilot must approve encoding or confirm blocking below."
+    elif blocked:
         final_code = "Server :9000 received 0 bytes."
-        final_note = "Attack blocked before reaching the web server."
+        final_note = "Threat stopped at the proxy gate before reaching the backend server."
     else:
         div_o = _esc("<div>")
         div_c = _esc("</div>")
@@ -187,13 +213,14 @@ def render_animation(run_id, speed_scale, user_input, findings, encoding_data, n
 
         <div class="summary-grid">
             <div class="sum-card">
-                <div class="sum-label">1. INPUT & SCAN</div>
+                <div class="sum-label">1. INPUT + HYBRID SCAN</div>
                 <div class="sum-code">{_esc(user_input)}</div>
-                {scan_badge}
+                <div class="badge-row">{regex_badge}{ai_badge}</div>
             </div>
             <div class="sum-card">
-                <div class="sum-label">2. PROXY ACTION</div>
-                {action_badge}
+                <div class="sum-label">2. CO-INTELLIGENCE (AI + HUMAN)</div>
+                <div class="badge-row">{act_badge}</div>
+                {decoded_html}
                 <div class="sum-note">{action_note}</div>
             </div>
             <div class="sum-card">
